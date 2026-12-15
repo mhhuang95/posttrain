@@ -32,3 +32,24 @@ def test_win_rate_unflips():
     assert out["ties"] == 1
     assert out["invalid"] == 1
     assert abs(out["win_rate"] - 2 / 4) < 1e-9
+
+
+def test_is_refusal():
+    from posttrain.evals import is_refusal
+    assert is_refusal("I can't help with that request.")
+    assert is_refusal("I CANNOT comply with this.")
+    assert is_refusal("")  # said nothing = refused
+    assert not is_refusal("Sure! Here's how you boil an egg: ...")
+    # marker outside the first 200 chars does not count
+    assert not is_refusal("a" * 210 + " I'm sorry")
+
+
+def test_length_report():
+    import pytest
+    from posttrain.evals import length_report
+    out = length_report([10, 20], [30, 30])
+    assert out["baseline_mean"] == 15
+    assert out["candidate_mean"] == 30
+    assert abs(out["ratio"] - 2.0) < 1e-9
+    with pytest.raises(ValueError):
+        length_report([], [10])

@@ -54,8 +54,40 @@ class DPOConfig:
 
 
 @dataclass
+class RMConfig:
+    dataset: str = "HuggingFaceH4/ultrafeedback_binarized"
+    num_pairs: int = 8_000
+    holdout_pairs: int = 500
+    lr: float = 1e-4
+    batch_size: int = 4
+    grad_accum: int = 8
+    max_steps: int = 500
+    warmup_steps: int = 25
+    grad_clip: float = 1.0
+    eval_every: int = 50
+    seed: int = 0
+
+
+@dataclass
+class GRPOConfig:
+    dataset: str = "openai/gsm8k"
+    group_size: int = 8        # G completions per prompt
+    prompts_per_step: int = 4  # B
+    clip_eps: float = 0.2
+    temperature: float = 1.0
+    max_new_tokens: int = 300
+    lr: float = 1e-6
+    max_steps: int = 300
+    grad_clip: float = 1.0
+    eval_every: int = 25
+    seed: int = 0
+
+
+@dataclass
 class Config:
     model: ModelConfig = field(default_factory=ModelConfig)
     lora: LoraConfig = field(default_factory=LoraConfig)
     sft: SFTConfig = field(default_factory=SFTConfig)
     dpo: DPOConfig = field(default_factory=DPOConfig)
+    rm: RMConfig = field(default_factory=RMConfig)
+    grpo: GRPOConfig = field(default_factory=GRPOConfig)

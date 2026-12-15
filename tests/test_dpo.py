@@ -2,7 +2,7 @@ import math
 
 import torch
 
-from posttrain.dpo import dpo_loss, sequence_logprob
+from posttrain.dpo import dpo_loss, ipo_loss, sequence_logprob, simpo_loss
 
 
 def test_sequence_logprob_hand_case():
@@ -77,3 +77,49 @@ def test_dpo_beta_sharpens():
     low, _, _ = dpo_loss(pc, pr, rc, rr_, beta=0.1)
     high, _, _ = dpo_loss(pc, pr, rc, rr_, beta=1.0)
     assert high.item() < low.item()
+
+
+def test_ipo_loss_zero_at_target_margin():
+    # beta = 0.5 -> target margin 1/(2*beta) = 1.0
+    rc, rr_ = torch.tensor([-10.0]), torch.tensor([-11.0])
+    pc, pr = rc + 0.6, rr_ - 0.4  # h = 0.6 + 0.4 = 1.0
+    loss = ipo_loss(pc, pr, rc, rr_, beta=0.5)
+    assert abs(loss.item()) < 1e-8
+
+    # h = 0 -> loss = (0 - 1)^2 = 1
+    loss0 = ipo_loss(rc, rr_, rc, rr_, beta=0.5)
+    assert abs(loss0.item() - 1.0) < 1e-6
+
+
+def test_ipo_penalizes_overshoot_unlike_dpo():
+    # DPO keeps rewarding a bigger margin; IPO punishes overshooting the target.
+    rc, rr_ = torch.tensor([-10.0]), torch.tensor([-11.0])
+    at_target = ipo_loss(rc + 1.0, rr_, rc, rr_, beta=0.5)   # h = 1
+    overshoot = ipo_loss(rc + 3.0, rr_, rc, rr_, beta=0.5)   # h = 3
+    assert overshoot.item() > at_target.item()
+    d_at = dpo_loss(rc + 1.0, rr_, rc, rr_, beta=0.5)[0]
+    d_over = dpo_loss(rc + 3.0, rr_, rc, rr_, beta=0.5)[0]
+    assert d_over.item() < d_at.item(), "sanity: DPO itself never stops pushing"
+
+
+def test_simpo_loss_hand_cases():
+    # normalized margin: (-2/2) - (-4.5/3) = -1 + 1.5 = 0.5
+    pc, pr = torch.tensor([-2.0]), torch.tensor([-4.5])
+    lc, lr_ = torch.tensor([2.0]), torch.tensor([3.0])
+    # beta * 0.5 - gamma = 0 -> ln 2
+    loss = simpo_loss(pc, pr, lc, lr_, beta=2.0, gamma=1.0)
+    assert abs(loss.item() - math.log(2)) < 1e-6
+    # bigger normalized margin -> lower loss
+    better = simpo_loss(pc + 1.0, pr, lc, lr_, beta=2.0, gamma=1.0)
+    assert better.item() < loss.item()
+
+
+def test_simpo_length_normalization_bites():
+    # Same TOTAL logp on both sides, but chosen says it in fewer tokens:
+    # un-normalized margin is 0, normalized margin is positive.
+    pc, pr = torch.tensor([-6.0]), torch.tensor([-6.0])
+    short_chosen = simpo_loss(pc, pr, torch.tensor([2.0]), torch.tensor([3.0]),
+                              beta=2.0, gamma=0.0)
+    equal_len = simpo_loss(pc, pr, torch.tensor([3.0]), torch.tensor([3.0]),
+                           beta=2.0, gamma=0.0)
+    assert short_chosen.item() < equal_len.item()

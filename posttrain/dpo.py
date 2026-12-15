@@ -40,3 +40,36 @@ def sequence_logprob(logits: torch.Tensor, labels: torch.Tensor) -> torch.Tensor
 def dpo_loss(policy_chosen_logp, policy_rejected_logp,
              ref_chosen_logp, ref_rejected_logp, beta: float):
     raise NotImplementedError
+
+
+# --- Variants, for the objective-design ablation (tests/test_dpo.py) ---
+#
+# Both reuse the margin h = (pi_logratio_chosen - pi_logratio_rejected) where
+# pi_logratio_* = policy_logp - ref_logp (SimPO drops the ref entirely).
+
+
+def ipo_loss(policy_chosen_logp, policy_rejected_logp,
+             ref_chosen_logp, ref_rejected_logp, beta: float):
+    """IPO (Azar et al., 2023): mean of (h - 1/(2*beta))**2.
+
+    A squared target instead of -logsigmoid: DPO keeps pushing h to infinity
+    on already-won pairs (overfitting the preference data); IPO pins the
+    margin AT 1/(2*beta). Loss is exactly 0 when every pair's h equals it.
+    Returns the scalar loss only.
+    """
+    raise NotImplementedError
+
+
+def simpo_loss(policy_chosen_logp, policy_rejected_logp,
+               chosen_len, rejected_len, beta: float, gamma: float):
+    """SimPO (Meng et al., 2024): reference-free and length-normalized.
+
+    -log sigmoid( beta * (chosen_logp/chosen_len - rejected_logp/rejected_len) - gamma )
+
+    The division by length is the anti-verbosity device (sum-logp favors
+    whatever is longer); gamma is a required margin. No ref model: cheaper,
+    but the KL leash is gone. Lengths are counts of SUPERVISED tokens (the
+    non--100 labels), passed as tensors. ln 2 exactly when the normalized
+    beta-margin equals gamma. Returns the scalar loss only.
+    """
+    raise NotImplementedError
