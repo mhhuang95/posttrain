@@ -25,7 +25,11 @@ template (see scripts/); these functions stay tokenizer-agnostic.
 
 
 def build_sft_example(prompt_ids, response_ids, max_len: int, pad_id: int = 0):
-    raise NotImplementedError
+    input_ids = prompt_ids + response_ids
+    input_ids = input_ids[:max_len]
+    labels = [-100] * len(prompt_ids) + response_ids
+    labels = labels[:max_len]
+    return input_ids, labels
 
 
 def pad_batch(examples, pad_id: int = 0):
