@@ -23,6 +23,8 @@ On the GPU box, prompt_ids/response_ids come from the Qwen tokenizer's chat
 template (see scripts/); these functions stay tokenizer-agnostic.
 """
 
+import torch
+
 
 def build_sft_example(prompt_ids, response_ids, max_len: int, pad_id: int = 0):
     input_ids = prompt_ids + response_ids
@@ -33,4 +35,21 @@ def build_sft_example(prompt_ids, response_ids, max_len: int, pad_id: int = 0):
 
 
 def pad_batch(examples, pad_id: int = 0):
-    raise NotImplementedError
+    T_max = 0
+    for input_id, _ in examples:
+        if len(input_id) > T_max:
+            T_max = len(input_id)
+    input_ids = []
+    labels = []
+    attention_masks = []
+    for input_id, label in examples:
+        input_id_padded = input_id + [pad_id] * (T_max - len(input_id))
+        input_ids.append(input_id_padded)
+        label_tensor_padded = label + [-100] * (T_max - len(input_id))
+        labels.append(label_tensor_padded)
+        attention_mask = [1] * len(input_id) + [0] * (T_max - len(input_id))
+        attention_masks.append(attention_mask)
+    input_id_tensor = torch.tensor(input_ids, dtype=torch.int64)
+    label_tensor = torch.tensor(labels, dtype=torch.int64)
+    attention_mask_tensor = torch.tensor(attention_masks, dtype=torch.int64)
+    return input_id_tensor, label_tensor, attention_mask_tensor
