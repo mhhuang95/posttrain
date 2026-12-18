@@ -26,7 +26,7 @@ import torch.nn.functional as F
 
 
 def bt_loss(chosen_rewards: torch.Tensor, rejected_rewards: torch.Tensor) -> torch.Tensor:
-    raise NotImplementedError
+    return - F.logsigmoid(chosen_rewards - rejected_rewards).mean()
 
 
 def pairwise_accuracy(chosen_rewards: torch.Tensor, rejected_rewards: torch.Tensor) -> float:
