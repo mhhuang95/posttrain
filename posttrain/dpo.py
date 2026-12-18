@@ -81,10 +81,13 @@ def simpo_loss(policy_chosen_logp, policy_rejected_logp,
 
     -log sigmoid( beta * (chosen_logp/chosen_len - rejected_logp/rejected_len) - gamma )
 
-    The division by length is the anti-verbosity device (sum-logp favors
-    whatever is longer); gamma is a required margin. No ref model: cheaper,
+    The division by length is the anti-verbosity device (a sum-logp margin
+    conflates per-token quality with length); gamma is a required margin. No ref model: cheaper,
     but the KL leash is gone. Lengths are counts of SUPERVISED tokens (the
     non--100 labels), passed as tensors. ln 2 exactly when the normalized
     beta-margin equals gamma. Returns the scalar loss only.
     """
-    raise NotImplementedError
+    h = policy_chosen_logp / chosen_len - policy_rejected_logp / rejected_len
+    loss = - F.logsigmoid(beta * h - gamma)
+    return loss.mean()
+    

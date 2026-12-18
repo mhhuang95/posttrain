@@ -115,11 +115,14 @@ def test_simpo_loss_hand_cases():
 
 
 def test_simpo_length_normalization_bites():
-    # Same TOTAL logp on both sides, but chosen says it in fewer tokens:
-    # un-normalized margin is 0, normalized margin is positive.
+    # Same TOTAL logp on both sides: un-normalized margin is 0 whatever the
+    # lengths, so sum-logp DPO would treat these as a tie. Per token, the
+    # side spreading that total over MORE tokens has the higher average
+    # (-6/3 = -2 beats -6/2 = -3), so normalization turns the tie into a
+    # win for the chosen side and the loss must drop below ln 2.
     pc, pr = torch.tensor([-6.0]), torch.tensor([-6.0])
-    short_chosen = simpo_loss(pc, pr, torch.tensor([2.0]), torch.tensor([3.0]),
-                              beta=2.0, gamma=0.0)
+    long_chosen = simpo_loss(pc, pr, torch.tensor([3.0]), torch.tensor([2.0]),
+                             beta=2.0, gamma=0.0)
     equal_len = simpo_loss(pc, pr, torch.tensor([3.0]), torch.tensor([3.0]),
                            beta=2.0, gamma=0.0)
-    assert short_chosen.item() < equal_len.item()
+    assert long_chosen.item() < equal_len.item()
