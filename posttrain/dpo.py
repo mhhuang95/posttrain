@@ -69,7 +69,10 @@ def ipo_loss(policy_chosen_logp, policy_rejected_logp,
     margin AT 1/(2*beta). Loss is exactly 0 when every pair's h equals it.
     Returns the scalar loss only.
     """
-    raise NotImplementedError
+    h = (policy_chosen_logp - ref_chosen_logp) - (policy_rejected_logp - ref_rejected_logp)
+    loss = (h - 1/(2*beta))**2
+    return loss.mean()
+    
 
 
 def simpo_loss(policy_chosen_logp, policy_rejected_logp,
