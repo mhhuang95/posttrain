@@ -35,4 +35,4 @@ def test_pairwise_accuracy():
     rejected = torch.tensor([1.0, 2.0, 0.0])
     acc = pairwise_accuracy(chosen, rejected)
     assert isinstance(acc, float)
-    assert abs(acc - 1 / 3) < 1e-9, "ties are not wins"
+    assert abs(acc - 1 / 3) < 1e-6, "ties are not wins"  # 1e-6: float32 mean

@@ -30,4 +30,4 @@ def bt_loss(chosen_rewards: torch.Tensor, rejected_rewards: torch.Tensor) -> tor
 
 
 def pairwise_accuracy(chosen_rewards: torch.Tensor, rejected_rewards: torch.Tensor) -> float:
-    raise NotImplementedError
+    return (chosen_rewards > rejected_rewards).float().mean().item()
