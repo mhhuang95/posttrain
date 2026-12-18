@@ -34,7 +34,16 @@ import torch.nn.functional as F
 
 
 def sequence_logprob(logits: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
-    raise NotImplementedError
+    logits = logits[:, :-1, :]
+    labels = labels[:, 1:]
+    logprobs = F.log_softmax(logits, dim=-1)
+    mask = labels != -100
+    safe = labels.clamp(min=0)
+    gathered = logprobs.gather(-1, safe.unsqueeze(-1)).squeeze(-1)
+    result = (gathered * mask).sum(dim=-1)
+    return result
+
+
 
 
 def dpo_loss(policy_chosen_logp, policy_rejected_logp,
