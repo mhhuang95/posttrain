@@ -39,7 +39,10 @@ def sequence_logprob(logits: torch.Tensor, labels: torch.Tensor) -> torch.Tensor
 
 def dpo_loss(policy_chosen_logp, policy_rejected_logp,
              ref_chosen_logp, ref_rejected_logp, beta: float):
-    raise NotImplementedError
+    chosen_reward = beta * (policy_chosen_logp - ref_chosen_logp)
+    rejected_reward = beta * (policy_rejected_logp - ref_rejected_logp)
+    loss = - F.logsigmoid(chosen_reward - rejected_reward)
+    return loss.mean(), chosen_reward.detach(), rejected_reward.detach()
 
 
 # --- Variants, for the objective-design ablation (tests/test_dpo.py) ---
