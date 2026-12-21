@@ -23,6 +23,8 @@ Keep dropout on the LoRA path only (never on the frozen path) — that's the
 convention from the paper.
 """
 
+import math
+
 import torch
 import torch.nn as nn
 
@@ -32,10 +34,27 @@ from .config import LoraConfig
 class LoRALinear(nn.Module):
     def __init__(self, base: nn.Linear, r: int, alpha: int, dropout: float = 0.0):
         super().__init__()
-        raise NotImplementedError
+        self.base = base
+        self.base.requires_grad_(False)
+        kwargs = {
+            "device": base.weight.device,
+            "dtype": base.weight.dtype,
+        }
+        self.a = nn.Linear(base.in_features, r, bias=False, **kwargs)
+        self.b = nn.Linear(r, base.out_features, bias=False, **kwargs)
+        self.alpha = alpha
+        self.r = r
+        self.dropout = nn.Dropout(dropout)
+        self.init_weights()
+
+    def init_weights(self):
+        nn.init.kaiming_uniform_(self.a.weight, a=math.sqrt(5))
+        nn.init.zeros_(self.b.weight)
 
     def forward(self, x):
-        raise NotImplementedError
+        base_out = self.base(x)
+        lora_out = self.b(self.a(self.dropout(x)))
+        return base_out + (self.alpha / self.r) * lora_out
 
 
 def inject_lora(model: nn.Module, cfg: LoraConfig) -> int:
