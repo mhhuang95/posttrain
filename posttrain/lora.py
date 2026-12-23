@@ -77,5 +77,11 @@ def mark_only_lora_trainable(model: nn.Module) -> None:
             module.b.requires_grad_(True)
 
 
+@torch.no_grad()
 def merge_lora(model: nn.Module) -> None:
-    raise NotImplementedError
+    for name, module in model.named_modules():
+        parent_path, separator, child = name.rpartition(".") 
+        if isinstance(module, LoRALinear):
+            parent = model.get_submodule(parent_path)
+            module.base.weight.add_((module.alpha / module.r) * module.b.weight @ module.a.weight)
+            setattr(parent, child, module.base)
