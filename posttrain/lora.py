@@ -58,7 +58,15 @@ class LoRALinear(nn.Module):
 
 
 def inject_lora(model: nn.Module, cfg: LoraConfig) -> int:
-    raise NotImplementedError
+    count = 0
+    for name, module in model.named_modules():
+        parent_path, separator, child = name.rpartition(".") 
+        if child in cfg.target_modules and isinstance(module, nn.Linear):
+            parent = model.get_submodule(parent_path)
+            new_layer = LoRALinear(module, cfg.r, cfg.alpha, cfg.dropout)
+            setattr(parent, child, new_layer)
+            count += 1
+    return count
 
 
 def mark_only_lora_trainable(model: nn.Module) -> None:
