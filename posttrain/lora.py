@@ -70,7 +70,11 @@ def inject_lora(model: nn.Module, cfg: LoraConfig) -> int:
 
 
 def mark_only_lora_trainable(model: nn.Module) -> None:
-    raise NotImplementedError
+    model.requires_grad_(False)
+    for module in model.modules():
+        if isinstance(module, LoRALinear):
+            module.a.requires_grad_(True)
+            module.b.requires_grad_(True)
 
 
 def merge_lora(model: nn.Module) -> None:
