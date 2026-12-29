@@ -58,7 +58,22 @@ def parse_verdict(judge_output: str) -> str:
 
 
 def win_rate(verdicts, flips) -> dict:
-    raise NotImplementedError
+    if not len(verdicts) == len(flips):
+        raise ValueError("verdicts and flips have different length")
+    wins = sum((x == "B" and flip) or (x == "A" and not flip) for x, flip in zip(verdicts, flips))
+    losses = sum((x == "A" and flip) or (x == "B" and not flip) for x, flip in zip(verdicts, flips))
+    ties = sum(x == "tie" for x in verdicts)
+    invalid = sum(x == "invalid" for x in verdicts)
+    if wins == 0 and losses == 0 and ties == 0:
+        raise ValueError("wins, losses and ties are all 0")
+    win_rate = wins / (wins + losses + ties)
+    return {
+        "wins": wins,
+        "losses": losses,
+        "ties": ties,
+        "invalid": invalid,
+        "win_rate": win_rate,
+    }
 
 
 # --- Regression panel helpers (tests/test_evals.py) ---
