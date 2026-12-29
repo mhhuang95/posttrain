@@ -46,7 +46,15 @@ def judge_prompt(item_prompt: str, response_a: str, response_b: str, rubric: str
 
 
 def parse_verdict(judge_output: str) -> str:
-    raise NotImplementedError
+    judge_output = judge_output.strip()
+    if not judge_output:
+        return "invalid"
+    result = judge_output.splitlines()[-1].strip().lower()
+    mapping = {"a": "A",
+               "b": "B",
+               "tie": "tie",}
+    return mapping.get(result, "invalid")
+
 
 
 def win_rate(verdicts, flips) -> dict:
