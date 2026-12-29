@@ -40,6 +40,8 @@ def judge_prompt(item_prompt: str, response_a: str, response_b: str, rubric: str
     Response A: {response_a}
     Response B: {response_b}
     Evaluation criteria: {rubric}
+
+    The final line must contain exactly A, B, or tie.
     """
 
 
