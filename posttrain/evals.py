@@ -33,7 +33,14 @@ results).
 
 
 def judge_prompt(item_prompt: str, response_a: str, response_b: str, rubric: str) -> str:
-    raise NotImplementedError
+    return f"""
+    You are an impartial judge.
+
+    Question: {item_prompt}
+    Response A: {response_a}
+    Response B: {response_b}
+    Evaluation criteria: {rubric}
+    """
 
 
 def parse_verdict(judge_output: str) -> str:
