@@ -103,4 +103,15 @@ def length_report(baseline_lengths, candidate_lengths) -> dict:
     {"baseline_mean", "candidate_mean", "ratio"} with ratio =
     candidate_mean / baseline_mean — the number that catches DPO's verbosity
     inflation. Empty lists are a ValueError, not a silent 0/0."""
-    raise NotImplementedError
+    if not baseline_lengths or not candidate_lengths:
+        raise ValueError("baseline_lengths or candidate_lengths is empty")
+    baseline_mean = sum(baseline_lengths) / len(baseline_lengths)
+    candidate_mean = sum(candidate_lengths) / len(candidate_lengths)
+    if baseline_mean == 0:
+        raise ValueError("baseline mean is 0")
+    ratio = candidate_mean / baseline_mean
+    return {
+        "baseline_mean": baseline_mean,
+        "candidate_mean": candidate_mean,
+        "ratio": ratio,
+    }
