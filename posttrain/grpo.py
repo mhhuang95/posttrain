@@ -39,7 +39,7 @@ import torch
 
 
 def group_advantages(rewards: torch.Tensor) -> torch.Tensor:
-    raise NotImplementedError
+    return (rewards - rewards.mean(dim=1, keepdim=True)) / (rewards.std(dim=1, keepdim=True, unbiased=False) + 1e-6) 
 
 
 def grpo_loss(logps: torch.Tensor, old_logps: torch.Tensor,
