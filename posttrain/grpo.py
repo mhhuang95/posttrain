@@ -44,8 +44,9 @@ def group_advantages(rewards: torch.Tensor) -> torch.Tensor:
 
 def grpo_loss(logps: torch.Tensor, old_logps: torch.Tensor,
               advantages: torch.Tensor, clip_eps: float = 0.2) -> torch.Tensor:
-    raise NotImplementedError
-
+    ratio = torch.exp(logps - old_logps.detach())
+    J = - torch.minimum(ratio * advantages.detach(), torch.clamp(ratio, 1 - clip_eps, 1 + clip_eps) * advantages.detach()).mean(dim = 0)
+    return J
 
 def extract_final_answer(text: str):
     raise NotImplementedError
