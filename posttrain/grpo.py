@@ -49,7 +49,10 @@ def grpo_loss(logps: torch.Tensor, old_logps: torch.Tensor,
     return J
 
 def extract_final_answer(text: str):
-    raise NotImplementedError
+    _, marker, raw_answer = text.rpartition("####")
+    if not marker:
+        return None
+    return raw_answer.strip().replace(",", "").removesuffix(".")
 
 
 def verifiable_reward(completion: str, gold: str) -> float:
