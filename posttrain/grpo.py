@@ -56,4 +56,5 @@ def extract_final_answer(text: str):
 
 
 def verifiable_reward(completion: str, gold: str) -> float:
-    raise NotImplementedError
+    extracted_answer = extract_final_answer(completion)
+    return 1.0 if extracted_answer == gold.strip().replace(",", "").removesuffix(".") else 0.0
