@@ -25,6 +25,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from posttrain.config import Config  # noqa: E402
 from posttrain.lora import inject_lora, mark_only_lora_trainable
+import torch
+from transformers import AutoTokenizer, AutoModelForCausalLM
 
 def prepare_model_for_lora(model, cfg):
     count = inject_lora(model, cfg.lora)
@@ -34,6 +36,13 @@ def prepare_model_for_lora(model, cfg):
     trainable_ratio = trainable_params / total_params
     print(f"trainable param count: {trainable_params}, trainable ratio: {trainable_ratio:.2%}.")
     return trainable_ratio
+
+def load_model_and_tokenizer(cfg):
+    model_name = cfg.model.name
+    dtype = cfg.model.dtype
+    tokenizer = AutoTokenizer.from_pretrained(model_name)
+    model = AutoModelForCausalLM.from_pretrained(model_name, dtype=dtype).to("cuda")
+    return tokenizer, model
 
 
 def main(cfg: Config, run_name: str) -> None:
