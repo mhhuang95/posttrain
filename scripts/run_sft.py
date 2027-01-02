@@ -32,6 +32,7 @@ def prepare_model_for_lora(model, cfg):
     total_params = sum(p.numel() for p in model.parameters())
     trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     trainable_ratio = trainable_params / total_params
+    print(f"trainable param count: {trainable_params}, trainable ratio: {trainable_ratio:.2%}.")
     return trainable_ratio
 
 
