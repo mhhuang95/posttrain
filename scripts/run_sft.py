@@ -24,6 +24,15 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from posttrain.config import Config  # noqa: E402
+from posttrain.lora import inject_lora, mark_only_lora_trainable
+
+def prepare_model_for_lora(model, cfg):
+    count = inject_lora(model, cfg.lora)
+    mark_only_lora_trainable(model)
+    total_params = sum(p.numel() for p in model.parameters())
+    trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    trainable_ratio = trainable_params / total_params
+    return trainable_ratio
 
 
 def main(cfg: Config, run_name: str) -> None:
